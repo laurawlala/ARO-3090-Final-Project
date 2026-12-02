@@ -1,6 +1,6 @@
 % Launch Date
 
-mu_J = 123712764.1; %km^3/sec^2
+mu_J = 123712764.1; % grav parameter of Jupiter
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Hohmann Transfer: Earth to Jupiter 
@@ -9,51 +9,57 @@ Planet_2 = 'Jupiter';
 
 % Fly By Date or Launch date?
 yyyy = 2038;
-mm = 1;
-dd = 1;
-TOF = 1388.8;
+mm = 10;
+dd = 27;
+TOF = 665; % days
 
-[V_inf_dep, V_inf_arr] = Lamberts_Interplanetary(Planet_1,Planet_2,yyyy,mm,dd,TOF); % V_inf at Arrival and Departure
-V_inf_dep = V_inf_dep;
-V_inf_fb1 = V_inf_arr;
+[vinf_dep_vec, vinf_arr_vec] = Interplanetary_Lambert_Transfer(Planet_1,Planet_2,yyyy,mm,dd,TOF); % V_inf at Arrival and Departure
+vinf_dep_vec = vinf_dep_vec; % V_inf when s/c leaves Earth
+V_inf_fb1 = vinf_arr_vec; % V_inf when s/c arrives at Jupiter to begin flyby
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Hohmann Transfer: Jupiter to Saturn 
 Planet_2= 'Jupiter';
 Planet_3 = 'Saturn';
 
-% Arrival Date
-yyyy = 2038;
-mm = 1;
-dd = 1;
-TOF = 1388.8;
+% Arrival Date T Jupiter
+yyyy = 2040;
+mm = 8;
+dd = 23;
+TOF = 2150; % days
 
-[V_inf_dep, V_inf_arr] = Lamberts_Interplanetary(Planet_2,Planet_3,yyyy,mm,dd,TOF); % V_inf at Arrival and Departure
-V_inf_fb2 = V_inf_dep;
-V_inf_arr = V_inf_arr; % V_inf when s/c arrives at Saturn 
-
+[vinf_dep_vec, vinf_arr_vec] = Interplanetary_Lambert_Transfer(Planet_2,Planet_3,yyyy,mm,dd,TOF); % V_inf at Arrival and Departure
+V_inf_fb2 = vinf_dep_vec; % V_inf when s/c departs Jupiter to complete flyby
+vinf_arr_vec1 = vinf_arr_vec.'; % V_inf when s/c arrives at Saturn; 
+%CHANGE REFERENCE FRAME
+v_inf_arr = sqrt((vinf_arr_vec1(1)^2)+(vinf_arr_vec1(2)^2)+(vinf_arr_vec1(3)^2)); % scalar value of V_inf at arrival
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-V_inf_inc = 1; % incoming hyperbolic excess velocity at Saturn
-
-% Inital Captured Elliptical Orbit 
+% Capture Orbit Geometry 
 
 r = 1222000; % mean orbital radius from Titan Saturn's center (km)
 rp = r;  % periapsis of target orbit 
-
 T = 10*((15*86400)+(22*3600)); % capt orbit period
 a = ((T*sqrt(mu_J))/(2*pi))^(2/3);  % semi major axis of elliptical capt orbit
 e = 1-(rp/a); % eccentricity of elliptical capt orbit
 h = sqrt(a*mu_J*(1-(e^2))); % angular momentum of elliptical capt orbit
 
-Vp_ell = (mu_J/h)*sqrt(1+(e^2)+(2*e)); 
-Vp_hyp = sqrt((V_inf_arr^2)+(2*mu_J)/rp);
+Vp_ell = (mu_J/h)*sqrt(1+(e^2)+(2*e)); % s/c velocity wrt to Jupiter on elliptical orbit
+Vp_hyp = sqrt((v_inf_arr^2)+(2*mu_J)/rp); % s/c velocity wrt to Jupiter on hyperbolic orbit
 delta_V1 = abs(Vp_ell-Vp_hyp); % delta V to change the orbit to hyp to elliptical
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Target Orbit 
 
 Raan_Titan = 169; % raan of Titan 
 i_Titan = 0.34854; % inclination of Titan
 
-
+omega = 0:1:359;
+for k = 1:length(omega) 
+    omega_new = omega(k);
+    A_omega(k) = (vinf_arr_vec1(1)*sin(omega_new))-(vinf_arr_vec1(2)*cos(omega_new));
+    i(k) = atan2d(abs(vinf_arr_vec1(3)),-(sign(vinf_arr_vec1(3))*A_omega(k))); % angle between capt orbit h (i3 = [0 0 1]) and target h (determined by RAAN sweep)
+end
 
 
 
