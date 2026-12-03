@@ -30,8 +30,8 @@ TOF = 2150; % days
 
 [vinf_dep_vec, vinf_arr_vec] = Interplanetary_Lambert_Transfer(Planet_2,Planet_3,yyyy,mm,dd,TOF); % V_inf at Arrival and Departure
 V_inf_fb2 = vinf_dep_vec; % V_inf when s/c departs Jupiter to complete flyby
-vinf_arr_vec1 = vinf_arr_vec.'; % V_inf when s/c arrives at Saturn; 
-%CHANGE REFERENCE FRAME
+R_IC = icrf2pci(40.589,83.537); % changing from ICRF to PCI coordinates
+vinf_arr_vec1 = R_IC*vinf_arr_vec; % V_inf when s/c arrives at Saturn; 
 v_inf_arr = sqrt((vinf_arr_vec1(1)^2)+(vinf_arr_vec1(2)^2)+(vinf_arr_vec1(3)^2)); % scalar value of V_inf at arrival
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -54,28 +54,26 @@ delta_V1 = abs(Vp_ell-Vp_hyp); % delta V to change the orbit to hyp to elliptica
 Raan_Titan = 169; % raan of Titan 
 i_Titan = 0.34854; % inclination of Titan
 
+
 omega = 0:1:359;
 for k = 1:length(omega) 
     omega_new = omega(k);
     A_omega(k) = (vinf_arr_vec1(1)*sin(omega_new))-(vinf_arr_vec1(2)*cos(omega_new));
-    i(k) = atan2d(abs(vinf_arr_vec1(3)),-(sign(vinf_arr_vec1(3))*A_omega(k))); % angle between capt orbit h (i3 = [0 0 1]) and target h (determined by RAAN sweep)
+    i(k) = atan2d(abs(vinf_arr_vec1(3)),-(sign(vinf_arr_vec1(3))*A_omega(k))); % sweep of target inclinations
 end
 
+h_targ = [sind(i)*sind(omega_new); -sind(i)*cosd(omega_new); cosd(i)];
+h_Titan = [sind(i_Titan)*sind(Raan_Titan); -sind(i_Titan)*cosd(Raan_Titan); cosd(i_Titan)]; % angular momentum of Titan
+
+h_Titan_sc = sqrt((h_Titan(1)^2)+(h_Titan(2)^2)+(h_Titan(3)^2)); % magnitude of h_Titan
+h_targ_sc = sqrt((h_targ(1)^2)+(h_targ(2)^2)+(h_targ(3)^2)); % magnitude of h_targ
+
+xi = acosd(abs((h_targ(1)*h_Titan(1))+(h_targ(2)*h_Titan(2))+(h_targ(3)*h_Titan(3)))/(h_Titan_sc*h_targ_sc)); % angle between target and capture orbital planes
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+% find h of capt and tar from i and raan
+% find where planes interest and TA of each point
+% angle squiggle is between two h
 
 
 
