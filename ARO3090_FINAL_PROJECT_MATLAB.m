@@ -56,19 +56,26 @@ i_Titan = 0.34854; % inclination of Titan
 
 
 omega = 0:1:359;
-for k = 1:length(omega) 
-    omega_new = omega(k);
-    A_omega(k) = (vinf_arr_vec1(1)*sin(omega_new))-(vinf_arr_vec1(2)*cos(omega_new));
+for k = 1:length(omega) % k = 1:360
+    omega_new = omega(k); % sweep of RAAN 
+    A_omega(k) = (vinf_arr_vec1(1)*sin(omega_new))-(vinf_arr_vec1(2)*cos(omega_new)); % Auxiliary quantity 
     i(k) = atan2d(abs(vinf_arr_vec1(3)),-(sign(vinf_arr_vec1(3))*A_omega(k))); % sweep of target inclinations
 end
 
-h_targ = [sind(i)*sind(omega_new); -sind(i)*cosd(omega_new); cosd(i)];
-h_Titan = [sind(i_Titan)*sind(Raan_Titan); -sind(i_Titan)*cosd(Raan_Titan); cosd(i_Titan)]; % angular momentum of Titan
+h_targ = [sind(i)*sind(omega_new); -sind(i)*cosd(omega_new); cosd(i)] % angular momentum based on RAAN sweep
+h_Titan = [sind(i_Titan)*sind(Raan_Titan); -sind(i_Titan)*cosd(Raan_Titan); cosd(i_Titan)] % angular momentum of Titan
 
 h_Titan_sc = sqrt((h_Titan(1)^2)+(h_Titan(2)^2)+(h_Titan(3)^2)); % magnitude of h_Titan
 h_targ_sc = sqrt((h_targ(1)^2)+(h_targ(2)^2)+(h_targ(3)^2)); % magnitude of h_targ
 
-xi = acosd(abs((h_targ(1)*h_Titan(1))+(h_targ(2)*h_Titan(2))+(h_targ(3)*h_Titan(3)))/(h_Titan_sc*h_targ_sc)); % angle between target and capture orbital planes
+xi = acosd(abs((h_targ(1)*h_Titan(1))+(h_targ(2)*h_Titan(2))+(h_targ(3)*h_Titan(3)))/(h_Titan_sc*h_targ_sc)) % angle between target and capture orbital planes
+
+%(h_targ(1)*x)+(h_targ(2)*y)+(h_targ(3)*z) = 0;
+%(h_Titan(1)*x)+(h_Titan(2)*y)+(h_Titan(3)*z) = 0;
+
+
+
+
 
 
 % find h of capt and tar from i and raan
