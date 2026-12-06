@@ -353,7 +353,82 @@ end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Display Results
+%% 12. Display Results
 
+fprintf('\n');
+fprintf('============================================\n');
+fprintf('         SATURN CAPTURE ORBIT RESULTS       \n');
+fprintf('============================================\n');
+
+fprintf('Incoming V-infinity:       %.4f km/s\n',v_inf_arr);
+
+fprintf('Capture orbit SMA:         %.4f km\n',a);
+
+fprintf('Capture orbit eccentricity: %.6f\n',e);
+
+fprintf('Capture orbit angular momentum: %.4f km^2/s\n',h);
+
+fprintf('Hyperbolic periapsis velocity: %.4f km/s\n',Vp_hyp);
+
+fprintf('Elliptical periapsis velocity: %.4f km/s\n',Vp_ell);
+
+fprintf('First maneuver delta-V:    %.4f km/s\n',delta_V1);
+
+fprintf('\n');
+fprintf('============================================\n');
+fprintf('          PLANE CHANGE RESULTS              \n');
+fprintf('============================================\n');
+
+fprintf('Minimum plane change delta-V: %.6f km/s\n',min_dV);
+
+fprintf('Optimal RAAN:              %.2f deg\n',best_RAAN);
+
+fprintf('Optimal inclination:       %.4f deg\n',best_inclination);
+
+fprintf('Intersection selected:    %d\n',best_intersection);
+
+fprintf('Intersection true anomaly: %.4f deg\n', ...
+    theta_1(best_index)*(best_intersection==1) + ...
+    theta_2(best_index)*(best_intersection==2));
+
+fprintf('Angle between planes:      %.4f deg\n',xi(best_index));
+
+fprintf('\n');
+fprintf('============================================\n');
+fprintf('             TOTAL DELTA-V                  \n');
+fprintf('============================================\n');
+
+fprintf('First maneuver:            %.6f km/s\n',delta_V1);
+
+fprintf('Second maneuver:           %.6f km/s\n',min_dV);
+
+fprintf('Total delta-V:              %.6f km/s\n',delta_V1+min_dV);
+
+fprintf('============================================\n');
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 13. Plot Plane Change Delta-V
+
+figure;
+
+plot(omega,delta_V2_1,'LineWidth',1.5);
+
+hold on;
+
+plot(omega,delta_V2_2,'LineWidth',1.5);
+
+plot(best_RAAN,min_dV,'ko','MarkerFaceColor','r');
+
+xlabel('RAAN (degrees)');
+
+ylabel('Plane Change Delta-V (km/s)');
+
+title('Plane Change Delta-V vs RAAN');
+
+legend('Intersection 1','Intersection 2','Minimum Delta-V');
+
+grid on;
 fprintf('\n');
 fprintf('============================================\n');
 fprintf('          APOAPSIS LOWERING RESULTS         \n');
