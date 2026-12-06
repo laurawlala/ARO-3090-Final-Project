@@ -27,7 +27,7 @@ v_p_target = sqrt(mu_Saturn* ...
 
 % This must be the Saturn-arrival v-infinity vector.
 % It must be in Saturn PCI coordinates.
-v_inf_arr_vec = [-7.36333856; -0.9870015; -0.03645441];
+v_inf_arr_vec = [1.6578; 2.1452; 0.0375];
 v_inf = v_inf_arr_vec(:);
 
 v_inf_mag = norm(v_inf);
@@ -133,17 +133,17 @@ for k = 1:N
     r_hat_2 = -intersection;
 
     % True anomalies on the capture ellipse
-    nu_1 = atan2d( ...
+    theta_1 = atan2d( ...
         dot(r_hat_1,Q_hat), ...
         dot(r_hat_1,P_hat));
 
-    nu_2 = atan2d( ...
+    theta_2 = atan2d( ...
         dot(r_hat_2,Q_hat), ...
         dot(r_hat_2,P_hat));
 
     % Radius at each node
-    r_1 = p_target/(1 + e_target*cosd(nu_1));
-    r_2 = p_target/(1 + e_target*cosd(nu_2));
+    r_1 = p_target/(1 + e_target*cosd(theta_1));
+    r_2 = p_target/(1 + e_target*cosd(theta_2));
 
     % Capture-orbit speeds at the two nodes
     v_1 = sqrt(mu_Saturn*(2/r_1 - 1/a_target));
@@ -220,15 +220,20 @@ else
     fprintf('Propellant requirement is NOT satisfied.\n')
 end
 %%
-alpha = 40.5890;       % deg
-delta = 83.5370;       % deg
+%alpha = 40.5890;       % deg
+%delta = 83.5370;       % deg
 
-R_IC = icrf2pci(alpha,delta);
+%R_IC = icrf2pci(alpha,delta);
 
 %%
-v_rel_ICRF = v_SC_ICRF - v_Saturn_ICRF;
-v_inf = R_IC*v_rel_ICRF;
-v_inf = v_inf(:);
+v_inf_arr_vec1 = [ ...
+    1.6578;
+    2.1452;
+   -0.0375 ];      % km/s, Saturn PCI
+
+v_inf = v_inf_arr_vec1;
+v_inf_mag = norm(v_inf);
+s_hat = v_inf/v_inf_mag;
 
 %%
 function R_IC = icrf2pci(alpha,delta)
