@@ -1,6 +1,7 @@
 % Launch Date
 
 mu_J = 123712764.1; % grav parameter of Jupiter
+mu_Sa = 3.7931E7; % grav parameter of Saturn
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Hohmann Transfer: Earth to Jupiter 
@@ -40,9 +41,9 @@ v_inf_arr = sqrt((vinf_arr_vec1(1)^2)+(vinf_arr_vec1(2)^2)+(vinf_arr_vec1(3)^2))
 r = 1222000; % mean orbital radius from Titan Saturn's center (km)
 rp = r;  % periapsis of target orbit 
 T = 10*((15*86400)+(22*3600)); % capt orbit period
-a = ((T*sqrt(mu_J))/(2*pi))^(2/3);  % semi major axis of elliptical capt orbit
+a = ((T*sqrt(mu_Sa))/(2*pi))^(2/3);  % semi major axis of elliptical capt orbit
 e = 1-(rp/a); % eccentricity of elliptical capt orbit
-h = sqrt(a*mu_J*(1-(e^2))); % angular momentum of elliptical capt orbit
+h = sqrt(a*mu_Sa*(1-(e^2))); % angular momentum of elliptical capt orbit
 
 Vp_ell = (mu_J/h)*sqrt(1+(e^2)+(2*e)); % s/c velocity wrt to Jupiter on elliptical orbit
 Vp_hyp = sqrt((v_inf_arr^2)+(2*mu_J)/rp); % s/c velocity wrt to Jupiter on hyperbolic orbit
@@ -56,25 +57,357 @@ i_Titan = 0.34854; % inclination of Titan
 
 
 omega = 0:1:359;
-for k = 1:length(omega) % k = 1:360
+for k = 1:length(omega) % k = 0:360
     omega_new = omega(k); % sweep of RAAN 
-    A_omega(k) = (vinf_arr_vec1(1)*sin(omega_new))-(vinf_arr_vec1(2)*cos(omega_new)); % Auxiliary quantity 
+    A_omega(k) = (vinf_arr_vec1(1)*sin(omega_new))-(vinf_arr_vec1(2)*cos(omega_new)); % Auxiliary quantity
     i(k) = atan2d(abs(vinf_arr_vec1(3)),-(sign(vinf_arr_vec1(3))*A_omega(k))); % sweep of target inclinations
 end
 
-h_targ = [sind(i)*sind(omega_new); -sind(i)*cosd(omega_new); cosd(i)] % angular momentum based on RAAN sweep
-h_Titan = [sind(i_Titan)*sind(Raan_Titan); -sind(i_Titan)*cosd(Raan_Titan); cosd(i_Titan)] % angular momentum of Titan
+h_targ = [sind(i)*sind(omega_new); -sind(i)*cosd(omega_new); cosd(i)]; % angular momentum based on RAAN sweep
+h_Titan = [sind(i_Titan)*sind(Raan_Titan); -sind(i_Titan)*cosd(Raan_Titan); cosd(i_Titan)]; % angular momentum of Titan
 
 h_Titan_sc = sqrt((h_Titan(1)^2)+(h_Titan(2)^2)+(h_Titan(3)^2)); % magnitude of h_Titan
 h_targ_sc = sqrt((h_targ(1)^2)+(h_targ(2)^2)+(h_targ(3)^2)); % magnitude of h_targ
 
-xi = acosd(abs((h_targ(1)*h_Titan(1))+(h_targ(2)*h_Titan(2))+(h_targ(3)*h_Titan(3)))/(h_Titan_sc*h_targ_sc)) % angle between target and capture orbital planes
+xi = zeros(size(omega));
+for k = 1:length(omega) % k = 0:360
+    xi(k) = atan2d(norm(cross(h_targ(:,k),h_Titan)),abs(dot(h_targ(:,k),h_Titan)));
+end 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+e_hyp = 1+(rp*v_inf_arr^2)/mu_Sa;
+
+theta_inf = acosd(-1/e_hyp);
+
+% Argument of periapsis for each candidate RAAN
+
+w = theta_inf-asind(vinf_arr_vec1(3)./(v_inf_arr*sind(i)));
 
 
-%(h_targ(1)*x)+(h_targ(2)*y)+(h_targ(3)*z) = 0;
-%(h_Titan(1)*x)+(h_Titan(2)*y)+(h_Titan(3)*z) = 0;
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 8. Capture Orbit / Target Plane Intersections
 
-r_targ = ((h_targ^2)/mu_J)*(1/(1+e*cos(theta)))
+theta_1 = zeros(size(omega));
+theta_2 = zeros(size(omega));
+
+r_PCI_1 = zeros(3,N);
+r_PCI_2 = zeros(3,N);
+
+v_PCI_1 = zeros(3,N);
+v_PCI_2 = zeros(3,N);
+
+% Semilatus rectum of capture orbit
+
+p = h^2/mu_Sa;
+
+for k = 1:N
+
+    % Intersection coefficients
+
+    A = h_Titan(1)*cosd(omega(k)) ...
+      + h_Titan(2)*sind(omega(k));
+
+    B = -h_Titan(1)*sind(omega(k))*cosd(i(k)) ...
+        + h_Titan(2)*cosd(omega(k))*cosd(i(k)) ...
+        + h_Titan(3)*sind(i(k));
+
+    % Two intersection true anomalies
+
+    theta_1(k) = mod(atan2d(-A,B)-w(k),360);
+
+    theta_2(k) = mod(theta_1(k)+180,360);
+
+
+    % Position magnitudes
+
+    r1 = p/(1+e*cosd(theta_1(k)));
+
+    r2 = p/(1+e*cosd(theta_2(k)));
+
+
+    % Position vectors in perifocal coordinates
+
+    r_PF_1 = r1*[cosd(theta_1(k)); sind(theta_1(k)); 0];
+
+    r_PF_2 = r2*[cosd(theta_2(k)); sind(theta_2(k)); 0];
+
+
+    % Velocity vectors in perifocal coordinates
+
+    v_PF_1 = (mu_Sa/h)* ...
+        [-sind(theta_1(k)); e+cosd(theta_1(k)); 0];
+
+    v_PF_2 = (mu_Sa/h)* ...
+        [-sind(theta_2(k)); e+cosd(theta_2(k)); 0];
+
+
+    % Transformation matrix: PF to PCI
+
+
+    Q = [ ...
+        cosd(omega(k))*cosd(w(k)) - sind(omega(k))*sind(w(k))*cosd(i(k)), ...
+        -cosd(omega(k))*sind(w(k)) - sind(omega(k))*cosd(w(k))*cosd(i(k)), ...
+        sind(omega(k))*sind(i(k)); ...
+        sind(omega(k))*cosd(w(k)) + cosd(omega(k))*sind(w(k))*cosd(i(k)), ...
+        -sind(omega(k))*sind(w(k)) + cosd(omega(k))*cosd(w(k))*cosd(i(k)), ...
+        -cosd(omega(k))*sind(i(k)); ...
+        sind(w(k))*sind(i(k)), ...
+        cosd(w(k))*sind(i(k)), ...
+        cosd(i(k)) ...
+        ];
+   
+
+
+    % Position vectors in PCI coordinates
+
+    r_PCI_1(:,k) = Q*r_PF_1;
+
+    r_PCI_2(:,k) = Q*r_PF_2;
+
+
+    % Velocity vectors in PCI coordinates
+
+    v_PCI_1(:,k) = Q*v_PF_1;
+
+    v_PCI_2(:,k) = Q*v_PF_2;
+
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 9. Desired Velocity Vectors in Titan's Orbital Plane
+
+v_desired_1 = zeros(3,N);
+v_desired_2 = zeros(3,N);
+
+delta_V2_1 = zeros(size(omega));
+delta_V2_2 = zeros(size(omega));
+
+for k = 1:N
+
+    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    % Intersection 1
+
+    r1 = norm(r_PCI_1(:,k));
+
+    % Preserve capture orbit speed
+
+    V1 = sqrt(mu_Sa*(2/r1-1/a));
+
+    % Desired velocity direction in Titan's plane
+
+    v_dir1 = cross(h_Titan,r_PCI_1(:,k));
+
+    v_dir1 = v_dir1/norm(v_dir1);
+
+    % Desired velocity vector
+
+    v_desired_1(:,k) = V1*v_dir1;
+
+    % Delta-V at intersection 1
+
+    delta_V2_1(k) = norm(v_desired_1(:,k)-v_PCI_1(:,k));
+
+
+    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    % Intersection 2
+
+    r2 = norm(r_PCI_2(:,k));
+
+    % Preserve capture orbit speed
+
+    V2 = sqrt(mu_Sa*(2/r2-1/a));
+
+    % Desired velocity direction in Titan's plane
+
+    v_dir2 = cross(h_Titan,r_PCI_2(:,k));
+
+    v_dir2 = v_dir2/norm(v_dir2);
+
+    % Desired velocity vector
+
+    v_desired_2(:,k) = V2*v_dir2;
+
+    % Delta-V at intersection 2
+
+    delta_V2_2(k) = norm(v_desired_2(:,k)-v_PCI_2(:,k));
+
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 10. Find Minimum Plane Change Delta-V
+
+[min_dV1,index1] = min(delta_V2_1);
+
+[min_dV2,index2] = min(delta_V2_2);
+
+if min_dV1 < min_dV2
+
+    min_dV = min_dV1;
+
+    best_index = index1;
+
+    best_intersection = 1;
+
+else
+
+    min_dV = min_dV2;
+
+    best_index = index2;
+
+    best_intersection = 2;
+
+end
+
+best_RAAN = omega(best_index);
+
+best_inclination = i(best_index);
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 11. Verify Intersection Points
+
+check_1 = h_Titan.'*r_PCI_1;
+
+check_2 = h_Titan.'*r_PCI_2;
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 12. Display Results
+
+fprintf('\n');
+fprintf('============================================\n');
+fprintf('         SATURN CAPTURE ORBIT RESULTS       \n');
+fprintf('============================================\n');
+
+fprintf('Incoming V-infinity:       %.4f km/s\n',v_inf_arr);
+
+fprintf('Capture orbit SMA:         %.4f km\n',a);
+
+fprintf('Capture orbit eccentricity: %.6f\n',e);
+
+fprintf('Capture orbit angular momentum: %.4f km^2/s\n',h);
+
+fprintf('Hyperbolic periapsis velocity: %.4f km/s\n',Vp_hyp);
+
+fprintf('Elliptical periapsis velocity: %.4f km/s\n',Vp_ell);
+
+fprintf('First maneuver delta-V:    %.4f km/s\n',delta_V1);
+
+fprintf('\n');
+fprintf('============================================\n');
+fprintf('          PLANE CHANGE RESULTS              \n');
+fprintf('============================================\n');
+
+fprintf('Minimum plane change delta-V: %.6f km/s\n',min_dV);
+
+fprintf('Optimal RAAN:              %.2f deg\n',best_RAAN);
+
+fprintf('Optimal inclination:       %.4f deg\n',best_inclination);
+
+fprintf('Intersection selected:    %d\n',best_intersection);
+
+fprintf('Intersection true anomaly: %.4f deg\n', ...
+    theta_1(best_index)*(best_intersection==1) + ...
+    theta_2(best_index)*(best_intersection==2));
+
+fprintf('Angle between planes:      %.4f deg\n',xi(best_index));
+
+fprintf('\n');
+fprintf('============================================\n');
+fprintf('             TOTAL DELTA-V                  \n');
+fprintf('============================================\n');
+
+fprintf('First maneuver:            %.6f km/s\n',delta_V1);
+
+fprintf('Second maneuver:           %.6f km/s\n',min_dV);
+
+fprintf('Total delta-V:              %.6f km/s\n',delta_V1+min_dV);
+
+fprintf('============================================\n');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Intersection of Target and Capture Orbit Plane
+%syms theta real
+
+%theta_inf = acosd(-1/e); % positive true anomaly of the exit asymptote
+
+%w = theta_inf-asind(vinf_arr_vec1(3)./(v_inf_arr*sind(i))); % argument of periapsis
+
+%r_PF = (h^2/mu_Sa)/(1+(e*cos(theta))); % position vector in perifocal reference frame
+%r_PCI = r_PF*[cos(omega).*cos(w+theta)-sin(omega).*sin(w+theta).*cos(i), sin(omega).*cos(w+theta)+cos(omega).*sin(w+theta).*cos(i), sin(w+theta).*sin(i)]; % position vector in PCI reference frame
+%eqn = (h_targ(1)*r_PCI(1))+(h_targ(2)*r_PCI(2))+(h_targ(3)*r_PCI(3)) == 0;
+%symvar(eqn)
+%solve(eqn, theta)
+
+
+
+
+
+
+
+
+
+%theta_inf = acosd(-1/e)
+%B_omega = (cos(theta_inf)*cos(omega))+(sin(theta_inf)*sin(omega))
+%D_omegai = (sin(theta_inf)*cos(omega))-(cos(theta_inf)*sin(omega)); 
+%w = atan2d(((sind(theta_inf)*B_omega)-(cosd(theta_inf)*D_omegai)), ((cosd(theta_inf)*B_omega)+(sind(theta_inf)*D_omegai)));
+%w = mod(w, 360)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+%(h_targ(1)*x)+(h_targ(2)*y)+(h_targ(3)*z) == 0; % equation of target orbital plane 
+
+%r_PF = (h^2/mu_Sa)/(1+(e*cos(theta))); % position vector in perifocal reference frame
+%r_PCI = r_PF*[cos(omega)*cos(w+theta)-sin(omega)*sin(w+theta).*cos(i), sin(omega)*cos(w+theta)+cos(omega)*sin(w+theta).*cos(i), sin(w+theta)*sin(i)]; % position vector in PCI reference frame
+
+%syms theta w
+%eqn = (h_targ(1)*r_PCI(1))+(h_targ(2)*r_PCI(2))+(h_targ(3)*r_PCI(3)) == 0;
+%solve(eqn, theta)
 
 
 % find h of capt and tar from i and raan
@@ -82,7 +415,14 @@ r_targ = ((h_targ^2)/mu_J)*(1/(1+e*cos(theta)))
 % angle squiggle is between two h
 
 
+%A = (h_targ(1)*cos(omega_new))+(h_targ(2)*sin(omega_new));
+%B = (-h_targ(1)*sin(omega_new)*cos(i))+(h_targ(2)*cos(omega_new)*cos(i))+(h_targ(3)*sin(i));
 
+%u1 = atan2(-A,B);
+%u2 = u1+180;
+
+%theta1 = u1-w
+%theta2 = u2-w
 
 
 
@@ -129,8 +469,6 @@ r_targ = ((h_targ^2)/mu_J)*(1/(1+e*cos(theta)))
 
 
 
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Rocket Equation
 
@@ -138,10 +476,9 @@ Isp = 300; % sec
 m0 = 1000; % wet mass (kg)
 g0 = 9.806E-3; % grav accel at sea level (km/sec^2)
 
-%delta_m = m0(1-e^(-delta_Varr/(Isp*g0))); % Rocket Equation for mass of fuel (kg)
+delta_m = m0*(1-e^(5.05/(Isp*g0))) % Rocket Equation for mass of fuel (kg)
 
-
-
+m = 1000-delta_m
 
 
 
