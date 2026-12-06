@@ -267,61 +267,131 @@ check_2 = h_Titan.'*r_PCI_2;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% 12. Display Results
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 13. Lower Apoapsis of Target Orbit in Titan's Orbital Plane
+
+% Desired final apoapsis radius (km)
+% CHANGE THIS VALUE to your desired apoapsis
+r_apoapsis_desired = 1500000; 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Determine the selected intersection and velocity after plane change
+
+if best_intersection == 1
+
+    r0_vec = r_PCI_1(:,best_index);
+    v0_vec = v_desired_1(:,best_index);
+
+else
+
+    r0_vec = r_PCI_2(:,best_index);
+    v0_vec = v_desired_2(:,best_index);
+
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Orbital Elements After Plane Change
+
+% Angular momentum vector
+h_target_vec = cross(r0_vec,v0_vec);
+
+h_target = norm(h_target_vec);
+
+% Specific orbital energy
+energy_target = (norm(v0_vec)^2)/2 - mu_Sa/norm(r0_vec);
+
+% Semi-major axis
+a_target = -mu_Sa/(2*energy_target);
+
+% Eccentricity vector
+e_target_vec = cross(v0_vec,h_target_vec)/mu_Sa ...
+               - r0_vec/norm(r0_vec);
+
+% Eccentricity
+e_target = norm(e_target_vec);
+
+% Periapsis and apoapsis radii
+rp_target = a_target*(1-e_target);
+
+ra_target = a_target*(1+e_target);
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Velocity at Current Apoapsis
+
+% Vis-viva equation
+V_apo_current = sqrt(mu_Sa*(2/ra_target - 1/a_target));
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Desired Final Orbit
+
+% Semi-major axis of final orbit
+a_final = (rp_target+r_apoapsis_desired)/2;
+
+% Final eccentricity
+e_final = (r_apoapsis_desired-rp_target) ...
+          /(r_apoapsis_desired+rp_target);
+
+% Velocity at desired apoapsis
+V_apo_final = sqrt(mu_Sa*(2/r_apoapsis_desired - 1/a_final));
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Apoapsis Lowering Delta-V
+
+if r_apoapsis_desired <= rp_target
+
+    error('Desired apoapsis must be greater than the periapsis.');
+
+elseif r_apoapsis_desired >= ra_target
+
+    error('Desired apoapsis must be smaller than current apoapsis.');
+
+else
+
+    delta_V3 = abs(V_apo_current-V_apo_final);
+
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Display Results
 
 fprintf('\n');
 fprintf('============================================\n');
-fprintf('         SATURN CAPTURE ORBIT RESULTS       \n');
+fprintf('          APOAPSIS LOWERING RESULTS         \n');
 fprintf('============================================\n');
 
-fprintf('Incoming V-infinity:       %.4f km/s\n',v_inf_arr);
+fprintf('Target orbit semi-major axis: %.4f km\n',a_target);
 
-fprintf('Capture orbit SMA:         %.4f km\n',a);
+fprintf('Target orbit eccentricity:    %.6f\n',e_target);
 
-fprintf('Capture orbit eccentricity: %.6f\n',e);
+fprintf('Target orbit periapsis:       %.4f km\n',rp_target);
 
-fprintf('Capture orbit angular momentum: %.4f km^2/s\n',h);
+fprintf('Current apoapsis:             %.4f km\n',ra_target);
 
-fprintf('Hyperbolic periapsis velocity: %.4f km/s\n',Vp_hyp);
+fprintf('Desired apoapsis:             %.4f km\n',r_apoapsis_desired);
 
-fprintf('Elliptical periapsis velocity: %.4f km/s\n',Vp_ell);
+fprintf('\n');
 
-fprintf('First maneuver delta-V:    %.4f km/s\n',delta_V1);
+fprintf('Current apoapsis velocity:    %.6f km/s\n',V_apo_current);
+
+fprintf('Final apoapsis velocity:      %.6f km/s\n',V_apo_final);
+
+fprintf('Apoapsis lowering delta-V:    %.6f km/s\n',delta_V3);
 
 fprintf('\n');
 fprintf('============================================\n');
-fprintf('          PLANE CHANGE RESULTS              \n');
+fprintf('              TOTAL DELTA-V                 \n');
 fprintf('============================================\n');
 
-fprintf('Minimum plane change delta-V: %.6f km/s\n',min_dV);
+fprintf('Initial capture maneuver:     %.6f km/s\n',delta_V1);
 
-fprintf('Optimal RAAN:              %.2f deg\n',best_RAAN);
+fprintf('Plane change maneuver:        %.6f km/s\n',min_dV);
 
-fprintf('Optimal inclination:       %.4f deg\n',best_inclination);
+fprintf('Apoapsis lowering maneuver:   %.6f km/s\n',delta_V3);
 
-fprintf('Intersection selected:    %d\n',best_intersection);
-
-fprintf('Intersection true anomaly: %.4f deg\n', ...
-    theta_1(best_index)*(best_intersection==1) + ...
-    theta_2(best_index)*(best_intersection==2));
-
-fprintf('Angle between planes:      %.4f deg\n',xi(best_index));
-
-fprintf('\n');
-fprintf('============================================\n');
-fprintf('             TOTAL DELTA-V                  \n');
-fprintf('============================================\n');
-
-fprintf('First maneuver:            %.6f km/s\n',delta_V1);
-
-fprintf('Second maneuver:           %.6f km/s\n',min_dV);
-
-fprintf('Total delta-V:              %.6f km/s\n',delta_V1+min_dV);
+fprintf('Total delta-V:                %.6f km/s\n', ...
+        delta_V1+min_dV+delta_V3);
 
 fprintf('============================================\n');
-
-
-
 
 
 
