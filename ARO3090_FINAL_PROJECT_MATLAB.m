@@ -43,7 +43,7 @@ rp = r;  % periapsis of target orbit
 T = 10*((15*86400)+(22*3600)); % capt orbit period
 a = ((T*sqrt(mu_Sa))/(2*pi))^(2/3);  % semi major axis of elliptical capt orbit
 e = 1-(rp/a); % eccentricity of elliptical capt orbit
-h = sqrt(a*mu_Sa*(1-(e^2))); % angular momentum of elliptical capt orbit
+h = sqrt(a*mu_Sa*(1-(e^2))) % angular momentum of elliptical capt orbit
 
 Vp_ell = (mu_J/h)*sqrt(1+(e^2)+(2*e)); % s/c velocity wrt to Jupiter on elliptical orbit
 Vp_hyp = sqrt((v_inf_arr^2)+(2*mu_J)/rp); % s/c velocity wrt to Jupiter on hyperbolic orbit
@@ -55,9 +55,10 @@ delta_V1 = abs(Vp_ell-Vp_hyp); % delta V to change the orbit to hyp to elliptica
 Raan_Titan = 169; % raan of Titan 
 i_Titan = 0.34854; % inclination of Titan
 
-L = length(RAAN);
+
 
 RAAN = 0:1:359;
+L = length(RAAN);
 for k = 1:L % k = 0:360
     RAAN_new = RAAN(k); % sweep of RAAN 
     A_RAAN(k) = (vinf_arr_vec1(1)*sin(RAAN_new))-(vinf_arr_vec1(2)*cos(RAAN_new)); % Auxiliary quantity
@@ -76,7 +77,7 @@ for k = 1:L % k = 0:360
 end 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-e_hyp = 1+(rp*v_inf_arr^2)/mu_Sa; % hyperbolic eccentricity
+e_hyp = 1+(rp*v_inf_arr^2)/mu_Sa % hyperbolic eccentricity
 
 theta_inf = acosd(-1/e_hyp); % positive true anomaly pf exit asymptote
 
@@ -109,7 +110,7 @@ for k = 1:L
 
     theta_2(k) = mod(theta_1(k)+180,360);
 
-
+p =  h^2/mu_Sa;
     % Position magnitudes
 
     r1 = p/(1+e*cosd(theta_1(k)));
@@ -318,115 +319,6 @@ fprintf('Second maneuver:           %.6f km/s\n',min_dV);
 fprintf('Total delta-V:              %.6f km/s\n',delta_V1+min_dV);
 
 fprintf('============================================\n');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-% Intersection of Target and Capture Orbit Plane
-%syms theta real
-
-%theta_inf = acosd(-1/e); % positive true anomaly of the exit asymptote
-
-%w = theta_inf-asind(vinf_arr_vec1(3)./(v_inf_arr*sind(i))); % argument of periapsis
-
-%r_PF = (h^2/mu_Sa)/(1+(e*cos(theta))); % position vector in perifocal reference frame
-%r_PCI = r_PF*[cos(omega).*cos(w+theta)-sin(omega).*sin(w+theta).*cos(i), sin(omega).*cos(w+theta)+cos(omega).*sin(w+theta).*cos(i), sin(w+theta).*sin(i)]; % position vector in PCI reference frame
-%eqn = (h_targ(1)*r_PCI(1))+(h_targ(2)*r_PCI(2))+(h_targ(3)*r_PCI(3)) == 0;
-%symvar(eqn)
-%solve(eqn, theta)
-
-
-
-
-
-
-
-
-
-%theta_inf = acosd(-1/e)
-%B_omega = (cos(theta_inf)*cos(omega))+(sin(theta_inf)*sin(omega))
-%D_omegai = (sin(theta_inf)*cos(omega))-(cos(theta_inf)*sin(omega)); 
-%w = atan2d(((sind(theta_inf)*B_omega)-(cosd(theta_inf)*D_omegai)), ((cosd(theta_inf)*B_omega)+(sind(theta_inf)*D_omegai)));
-%w = mod(w, 360)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-%(h_targ(1)*x)+(h_targ(2)*y)+(h_targ(3)*z) == 0; % equation of target orbital plane 
-
-%r_PF = (h^2/mu_Sa)/(1+(e*cos(theta))); % position vector in perifocal reference frame
-%r_PCI = r_PF*[cos(omega)*cos(w+theta)-sin(omega)*sin(w+theta).*cos(i), sin(omega)*cos(w+theta)+cos(omega)*sin(w+theta).*cos(i), sin(w+theta)*sin(i)]; % position vector in PCI reference frame
-
-%syms theta w
-%eqn = (h_targ(1)*r_PCI(1))+(h_targ(2)*r_PCI(2))+(h_targ(3)*r_PCI(3)) == 0;
-%solve(eqn, theta)
-
-
-% find h of capt and tar from i and raan
-% find where planes interest and TA of each point
-% angle squiggle is between two h
-
-
-%A = (h_targ(1)*cos(omega_new))+(h_targ(2)*sin(omega_new));
-%B = (-h_targ(1)*sin(omega_new)*cos(i))+(h_targ(2)*cos(omega_new)*cos(i))+(h_targ(3)*sin(i));
-
-%u1 = atan2(-A,B);
-%u2 = u1+180;
-
-%theta1 = u1-w
-%theta2 = u2-w
-
-
-
-
-
-
-
-
-% find h of target orbit
-
-% use raan sweep to find deltaV for each pt 
-
 
 
 
